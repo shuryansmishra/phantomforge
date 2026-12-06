@@ -1,0 +1,4 @@
+method,n_val_cases,dice3d_mean,dice3d_std,hd95_mm_mean,hd95_mm_std,synthetic
+unet_resnet34_finetuned,6,0.839,0.2856,18.7378,40.0024,False
+totalsegmentator_fast,6,0.6408,0.357,56.9016,60.1545,False
+classical_hu,6,0.2425,0.142,229.116,87.7856,False

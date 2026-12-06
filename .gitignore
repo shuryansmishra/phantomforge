@@ -1,0 +1,34 @@
+# Secrets & credentials (NEVER commit)
+kaggle.json
+.env
+.env.*
+
+# Downloaded / patient datasets & large outputs
+data/*
+!data/README.md
+!data/scripts/
+runs/
+outputs/
+*.pt
+*.pth
+*.ckpt
+*.nii
+*.nii.gz
+*.zip
+*.tar.gz
+*.pdf
+
+# Python environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# OS / editor noise
+.DS_Store
+.ipynb_checkpoints/

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhantomForge — Medical Phantom Pipeline & Live Benchmarks</title>
+  <style>
+    :root { --bg:#eef2f4; --card:#fff; --ink:#14232b; --mute:#5b6b73; --line:#d3dce0; --acc:#1f7a8c; --acc2:#7a4fa3; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui,-apple-system,sans-serif; }
+    main { max-width:1040px; margin:0 auto; padding:28px 18px 64px; }
+    h1 { font-size:28px; margin:0 0 6px; }
+    h2 { font-size:19px; margin:0 0 10px; }
+    .mute { color:var(--mute); }
+    .badge { display:inline-block; background:#e0f1f4; color:var(--acc); font-weight:600; font-size:12px; padding:3px 9px; border-radius:999px; margin-right:6px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; margin-top:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-top:16px; }
+    .btns { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
+    a.btn { display:inline-block; background:var(--acc); color:#fff; text-decoration:none; padding:9px 14px; border-radius:7px; font-weight:600; font-size:14px; }
+    a.btn.sec { background:#fff; color:var(--ink); border:1px solid var(--line); }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+    th { color:var(--mute); font-weight:600; }
+    img { max-width:100%; border-radius:8px; border:1px solid var(--line); }
+    code { background:var(--bg); padding:2px 6px; border-radius:4px; font-size:13px; }
+  </style>
+</head>
+<body>
+<main>
+  <div>
+    <span class="badge">Research &amp; Learning Only</span>
+    <span class="badge">MIT License</span>
+  </div>
+  <h1>PhantomForge</h1>
+  <p class="mute">
+    An open, reproducible ML-assisted pipeline from 3D CT scans to watertight STL organ meshes,
+    parametric two-part casting molds, hyperelastic material fits, Gaussian-process recipe search, and needle-force ML.
+  </p>
+
+  <div class="btns">
+    <a class="btn" href="https://www.kaggle.com/code/shuryans/notebook7519f9dcc6" target="_blank" rel="noopener">View Executed Kaggle LiTS Notebook</a>
+    <a class="btn sec" href="phantom_lab.html">Open Browser Simulator (4 Interactive Labs)</a>
+    <a class="btn sec" href="../paper/paper.md">Full Technical Mini-Paper</a>
+  </div>
+
+  <div class="card">
+    <h2>End-to-End Architecture</h2>
+    <img src="../paper/figures/pipeline_overview.png" alt="PhantomForge End-to-End Pipeline">
+  </div>
+
+  <div class="card">
+    <h2>Real Clinical CT Results — Kaggle LiTS (30 Patients, 24 Train / 6 Held-Out Val, Tesla T4)</h2>
+    <p class="mute">Dataset: <code>andrewmvd/liver-tumor-segmentation</code> (CC BY-NC-ND 4.0, Bilic et al. 2023). Patient-wise split with zero slice leakage.</p>
+    <table>
+      <thead>
+        <tr><th>Method</th><th>3D Dice (mean ± std)</th><th>HD95 mm (mean ± std)</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Fine-tuned ResNet-34 U-Net</strong></td><td><strong>0.8390 ± 0.2856</strong></td><td><strong>18.74 ± 40.00</strong></td><td>0.91–0.97 Dice on 5/6 patients; outlier Case 50 = 0.2581</td></tr>
+        <tr><td>TotalSegmentator (<code>--fast</code>, Apache-2.0)</td><td>0.6408 ± 0.3570</td><td>56.90 ± 60.15</td><td>0.958–0.961 on 3/6 scans; lower on cases 46, 38, 50</td></tr>
+        <tr><td>Classical HU Baseline</td><td>0.2425 ± 0.1420</td><td>229.12 ± 87.79</td><td>Overlapping soft-tissue HU leaks into adjacent organs</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px"><img src="../paper/figures/lits_seg_comparison.png" alt="Real LiTS CT Case 27 Comparison"></p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Downstream Synthetic Benchmarks</h2>
+      <ul>
+        <li><strong>STL &amp; 2-Part Mold (0.7× scale)</strong>: Watertight 6368-face STL (0.699% vol err); OpenCASCADE mold with 0.00% cavity error.</li>
+        <li><strong>Hyperelastic Fitting</strong>: Mooney-Rivlin 5-fold CV R² = 0.9998; automatic Ogden identifiability warning (cond = 5954.3).</li>
+        <li><strong>GP Recipe BayesOpt</strong>: 0.076 kPa median error at batch 18 vs 1.882 kPa random search (refuses &lt; 8 rows).</li>
+        <li><strong>Needle-Force ML</strong>: HistGBT macro-F1 = 0.830 (no <code>depth_mm</code> leakage); stiffness R² = 0.944.</li>
+        <li><strong>Ultrasound SoS</strong>: 1000 m/s silicone stretches a 4.50 cm lesion to 6.93 cm (+54%).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Run Locally or Deploy Live Python App</h2>
+      <p>Users can upload their own CSVs (stress-strain, recipes) and STL meshes via the Streamlit Workbench (<code>app.py</code>):</p>
+      <pre><code>make setup
+make test
+make ui   # opens http://localhost:8501</code></pre>
+      <p class="mute">Deploy <code>app.py</code> for free on Streamlit Community Cloud using <code>requirements-app.txt</code>.</p>
+    </div>
+  </div>
+</main>
+</body>
+</html>

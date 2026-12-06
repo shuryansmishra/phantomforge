@@ -1,0 +1,4 @@
+model,accuracy,macro_f1,synthetic
+majority_class,0.6948837209302325,0.20499451152579584,True
+logistic_regression,0.7965116279069767,0.6997934383765894,True
+hist_gradient_boosting,0.8588372093023255,0.8297058784649501,True

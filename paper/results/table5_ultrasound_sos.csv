@@ -1,0 +1,3 @@
+medium,speed_of_sound_m_s,true_depth_cm,displayed_depth_cm,lesion_cnr,synthetic
+tissue_standard,1540.0,4.5,4.5,1.02,True
+pure_silicone,1000.0,4.5,6.93,1.454,True

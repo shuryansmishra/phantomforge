@@ -1,0 +1,50 @@
+# Reference soft-tissue and phantom elastomer properties.
+# Verified ranges recorded in ../../docs/research/phantomforge_physics_and_cair.md (accessed 2026-12-04).
+# Values below are literature ranges or approximate placeholder starting points for synthetic demos;
+# replace with measured ASTM D412 / D575 / acoustic bench data in the lab.
+
+tissues:
+  liver:
+    elastic_modulus_kpa_in_vivo_swe: [3.0, 6.0]
+    elastic_modulus_kpa_ex_vivo_range: [10.0, 26.0]
+    phantom_target_kpa: [3.0, 10.0]
+    speed_of_sound_m_s: 1540.0
+    source: "Elastography & ex vivo soft-tissue reviews (docs/research/phantomforge_physics_and_cair.md, 2026-12-04)"
+  kidney:
+    elastic_modulus_kpa_in_vivo_cortex: [4.0, 7.0]
+    elastic_modulus_kpa_ex_vivo_bulk: [20.0, 180.0]
+    phantom_target_kpa: [5.0, 15.0]
+    speed_of_sound_m_s: 1540.0
+    source: "Elastography & unconfined renal compression literature (2026-12-04)"
+  muscle:
+    elastic_modulus_kpa_relaxed_in_vivo: [10.0, 15.0]
+    elastic_modulus_kpa_contracted: [30.0, 50.0]
+    phantom_target_kpa: [10.0, 30.0]
+    speed_of_sound_m_s: 1540.0
+    source: "In vivo skeletal muscle SWE literature (2026-12-04)"
+
+silicones_approximate:
+  ecoflex_00_10_approx:
+    approx_c10_kpa: 12.0
+    approx_c01_kpa: 3.0
+    density_g_cm3: 1.07
+    speed_of_sound_m_s: 1000.0
+    synthetic_placeholder: true
+  ecoflex_00_30_approx:
+    approx_c10_kpa: 22.0
+    approx_c01_kpa: 5.0
+    density_g_cm3: 1.07
+    speed_of_sound_m_s: 1000.0
+    synthetic_placeholder: true
+  dragon_skin_10_approx:
+    approx_c10_kpa: 45.0
+    approx_c01_kpa: 8.0
+    density_g_cm3: 1.07
+    speed_of_sound_m_s: 1050.0
+    synthetic_placeholder: true
+
+ultrasound_caveat:
+  scanner_assumed_sos_m_s: 1540.0
+  pure_pdms_sos_m_s: [1000.0, 1120.0]
+  pure_ecoflex_sos_m_s: [980.0, 1050.0]
+  note: "Pure silicone causes ~1.4x-1.55x axial depth stretching on clinical scanners; use hydrogels (agar, gelatin, PVA cryogel) or doped matrices for acoustic accuracy."

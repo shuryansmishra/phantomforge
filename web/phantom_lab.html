@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phantom Lab: virtual medical phantom simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f4;--card:#fff;--ink:#14232b;--mute:#5b6b73;--line:#d3dce0;--acc:#1f7a8c;--acc2:#7a4fa3;--warn:#c98a00;--bad:#b83a6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1f;--card:#16252c;--ink:#e3edf0;--mute:#8fa3ab;--line:#2a3d46;--acc:#4cc2d6;--acc2:#b28ae0;--warn:#e6b23a;--bad:#ef6f9f}}
+:root[data-theme="dark"]{--bg:#0f1a1f;--card:#16252c;--ink:#e3edf0;--mute:#8fa3ab;--line:#2a3d46;--acc:#4cc2d6;--acc2:#b28ae0;--warn:#e6b23a;--bad:#ef6f9f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;margin:4px 0 6px;font-weight:600}
+h2{font-size:18px;margin:0 0 6px}h3{font-size:15px;margin:14px 0 4px}
+p{margin:0 0 8px;max-width:70ch}.mute{color:var(--mute)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+nav button{flex:1 1 150px;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;cursor:pointer}
+nav button small{display:block;color:var(--mute)}
+nav button[aria-selected=true]{border-color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
+nav button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.ctl{display:grid;grid-template-columns:150px 1fr 64px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.ctl output{text-align:right;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+select,button.b{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+button.b{cursor:pointer}
+canvas{width:100%;display:block;border-radius:6px;background:#000}
+canvas.plot{background:var(--card);border:1px solid var(--line)}
+.imgs{display:flex;gap:8px}.imgs>div{flex:1;min-width:0}
+.imgs canvas{image-rendering:pixelated;aspect-ratio:1}
+.lbl{font-size:13px;color:var(--mute);margin-top:3px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 0}
+.stats div{font-size:13px;color:var(--mute)}.stats b{display:block;font-size:20px;color:var(--ink);font-weight:600}
+.k{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+details{border-top:1px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:600}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:13px}
+.tab{display:none}.tab.on{display:block}
+</style></head><body><main>
+<h1>Phantom Lab</h1>
+<p class="mute">A browser simulator of the pipeline for building a medical phantom: image, segmentation, material, imaging and needle test. All data is synthetic and the models are simplified, so each tab is for explaining the idea. Move the sliders and read the numbers.</p>
+<nav role="tablist" id="nav"></nav>
+
+<section class="tab on" id="t0"><div class="grid">
+<div class="card">
+<h2>Synthetic CT slice to mold shape</h2>
+<div class="imgs"><div><canvas id="ct" width="128" height="128"></canvas><div class="lbl">Noisy CT slice (what the scanner gives)</div></div>
+<div><canvas id="seg" width="128" height="128"></canvas><div class="lbl"><span class="k" style="background:#1f7a8c"></span>correct <span class="k" style="background:#e6b23a"></span>extra <span class="k" style="background:#ef6f9f"></span>missed</div></div></div>
+<div class="ctl"><label for="lo">Window low (HU)</label><input id="lo" type="range" min="-50" max="120" value="45"><output></output></div>
+<div class="ctl"><label for="hi">Window high (HU)</label><input id="hi" type="range" min="40" max="300" value="95"><output></output></div>
+<div class="ctl"><label for="nz">Scanner noise σ (HU)</label><input id="nz" type="range" min="0" max="40" value="12"><output></output></div>
+<div class="ctl"><label for="sm">Smoothing radius</label><input id="sm" type="range" min="0" max="4" value="1"><output></output></div>
+<div class="ctl"><label for="cl">Closing (fill holes)</label><input id="cl" type="range" min="0" max="6" value="0"><output></output></div>
+<div class="ctl"><label for="th">Slab thickness (mm)</label><input id="th" type="range" min="5" max="60" value="30"><output></output></div>
+<div class="stats"><div><b id="dice">-</b>Dice vs truth</div><div><b id="area">-</b>mask area (cm²)</div><div><b id="mass">-</b>silicone needed (g)</div></div>
+</div>
+<div class="card"><h2>What is going on</h2>
+<h3>What</h3><p>CT gives each voxel a Hounsfield number: fat is about −100, soft tissue 30 to 70, contrast-filled vessels above 150, bone above 300. Segmentation turns those numbers into an organ mask, and the mask becomes a 3D mesh and then a casting mold.</p>
+<h3>How</h3><p>Smooth the noise, keep voxels inside an HU window, optionally fill holes with morphological closing (dilate then erode), then keep only the region connected to a seed point. Dice = 2|A∩B| / (|A|+|B|) scores the mask against the truth.</p>
+<h3>Try this</h3><p>Default window 45 to 95 leaves holes where the vessel (160 HU) and tumour (about 40 HU) sit. Raise closing to 3 to fix them. Push noise to 40 with no smoothing and watch Dice drop. This is exactly why real pipelines use trained models such as TotalSegmentator or nnU-Net instead of fixed thresholds.</p>
+<h3>Why it matters for the phantom</h3><p>A mask error becomes a geometry error in the cast organ. Silicone mass is area × thickness × density (about 1.07 g/cm³ for Ecoflex) plus 10% waste.</p>
+<h3>Real tools</h3><p>3D Slicer, TotalSegmentator, nnU-Net, MONAI, then Blender or CadQuery for the mold.</p></div>
+</div></section>
+
+<section class="tab" id="t1"><div class="grid">
+<div class="card"><h2>Material: stress-strain and model fitting</h2>
+<canvas id="ss" class="plot" width="560" height="320"></canvas>
+<div class="ctl"><label for="mat">Silicone (approx.)</label><select id="mat"><option value="12,3">Ecoflex 00-10</option><option value="22,5">Ecoflex 00-30</option><option value="45,8">Dragon Skin 10</option><option value="3,1">Soft tissue gel (liver-like)</option></select><span></span></div>
+<div class="ctl"><label for="mn">Test noise (kPa)</label><input id="mn" type="range" min="0" max="10" value="2" step="0.5"><output></output></div>
+<div class="ctl"><label for="mx">Max stretch λ</label><input id="mx" type="range" min="1.2" max="3" value="2" step="0.1"><output></output></div>
+<button class="b" id="rs">New noisy test run</button>
+<div class="stats"><div><b id="mrp">-</b>Mooney-Rivlin fit (C10, C01 kPa)</div><div><b id="r2m">-</b>R² Mooney-Rivlin</div><div><b id="nhp">-</b>Neo-Hookean μ (kPa)</div><div><b id="r2n">-</b>R² Neo-Hookean</div></div></div>
+<div class="card"><h2>What is going on</h2>
+<h3>What</h3><p>Soft tissue and silicone are hyperelastic: stress is not proportional to strain. Models: Neo-Hookean σ = μ(λ − λ⁻²) with one parameter, Mooney-Rivlin σ = 2(λ − λ⁻²)(C10 + C01/λ) with two (nominal stress, uniaxial, incompressible).</p>
+<h3>How the fit works</h3><p>Both models are linear in their parameters, so least squares has a closed form (a 2×2 normal equation). This is plain regression, a good place to connect your ML background: fit on noisy data, compare R², watch overfitting and extrapolation.</p>
+<h3>Try this</h3><p>Raise max stretch to 3: Neo-Hookean drifts away while Mooney-Rivlin keeps tracking. Raise noise and see how parameter estimates become unstable. Real tests (ASTM D412 tension, D575 compression) give you these data points.</p>
+<h3>Why it matters</h3><p>Matching the phantom's curve to tissue (liver about 3 to 10 kPa, kidney 5 to 15, muscle 10 to 30) is the whole point. Soften silicone with Slacker or silicone oil, stiffen with a harder grade. For bigger strains use Ogden or Prony-series viscoelastic models in FEBio.</p>
+<p class="mute">Material values are approximate placeholders. Replace them with your own measurements.</p></div>
+</div></section>
+
+<section class="tab" id="t2"><div class="grid">
+<div class="card"><h2>Ultrasound phantom (B-mode)</h2>
+<canvas id="us" width="160" height="160" style="image-rendering:pixelated;aspect-ratio:1"></canvas>
+<div class="lbl">Skin, fat, liver-mimic, round lesion. Depth 8 cm.</div>
+<div class="ctl"><label for="fq">Frequency (MHz)</label><input id="fq" type="range" min="2" max="12" value="5" step="0.5"><output></output></div>
+<div class="ctl"><label for="al">Phantom attenuation (dB/cm/MHz)</label><input id="al" type="range" min="0.1" max="1.5" value="0.5" step="0.05"><output></output></div>
+<div class="ctl"><label for="sc">Scatterer (graphite) conc.</label><input id="sc" type="range" min="0.2" max="3" value="1" step="0.1"><output></output></div>
+<div class="ctl"><label for="le">Lesion scatter ratio</label><input id="le" type="range" min="0.05" max="3" value="0.2" step="0.05"><output></output></div>
+<div class="ctl"><label for="ss2">Speed of sound (m/s)</label><input id="ss2" type="range" min="900" max="1650" value="1540" step="10"><output></output></div>
+<div class="ctl"><label for="tg">Time-gain compensation</label><input id="tg" type="checkbox"><span></span><span></span></div>
+<div class="stats"><div><b id="cnr">-</b>lesion CNR</div><div><b id="dep">-</b>lesion depth shown (cm)</div></div></div>
+<div class="card"><h2>What is going on</h2>
+<h3>What</h3><p>An ultrasound image is echoes. Brightness depends on how many scatterers a region has (graphite or cellulose powder in the phantom), and echoes fade with depth by attenuation: loss = α × f × 2 × distance. The grainy pattern is speckle, an interference effect.</p>
+<h3>Try this</h3><p>Raise frequency: detail improves but deep tissue disappears. Switch on TGC to boost deep echoes. Make the lesion scatter ratio below 1 for dark lesions (cyst-like) or above 1 for bright. Lower scatterer concentration and watch contrast (CNR) change.</p>
+<h3>Speed of sound error</h3><p>Scanners assume 1540 m/s. Tissue is about 1540, but plain silicone is only about 1000 m/s, so structures appear stretched and deeper than they are. This is why Ecoflex is poor for ultrasound and why gelatin, agar and PVA cryogel are preferred for it. Drag the slider to see.</p>
+<h3>Real tools</h3><p>k-Wave and Field II simulate this physics properly. This page is a simplified model.</p></div>
+</div></section>
+
+<section class="tab" id="t3"><div class="grid">
+<div class="card"><h2>Needle insertion force</h2>
+<canvas id="nd" class="plot" width="560" height="320"></canvas>
+<div class="ctl"><label for="ne">Liver-like stiffness E (kPa)</label><input id="ne" type="range" min="3" max="30" value="8"><output></output></div>
+<div class="ctl"><label for="nd2">Needle diameter (mm)</label><input id="nd2" type="range" min="0.4" max="1.6" value="0.9" step="0.1"><output></output></div>
+<div class="stats"><div><b id="pk">-</b>peak force (N)</div><div><b id="tf">-</b>force at tumour entry (N)</div></div></div>
+<div class="card"><h2>What is going on</h2>
+<h3>What</h3><p>Pushing a needle through tissue: force rises as the surface deforms, then drops sharply at puncture, then stays as friction along the shaft. Each new layer (skin, fat, liver, tumour) makes another puncture peak.</p>
+<h3>How this model works</h3><p>Puncture force is proportional to stiffness × diameter. After puncture, friction grows with inserted length. Layers have different stiffness multipliers (skin 8×, fat 0.5×, liver 1×, tumour 3.5×). This is a teaching model, not a validated one.</p>
+<h3>Why it matters</h3><p>Robots and training simulators use this force signal to detect layer boundaries and tumours. In the lab you would measure it with a force sensor and a linear stage, then compare phantom against real tissue data.</p>
+<h3>ML angle</h3><p>Force traces can be classified (which layer am I in?) or regressed (what is the stiffness?) with a small model. Generate many traces here with random E and train on them.</p></div>
+</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function RNG(s){return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function gs(r){return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(6.2831853*r())}
+const tabs=[["1. Segment","CT to mask"],["2. Material","Silicone mechanics"],["3. Ultrasound","Imaging phantom"],["4. Needle","Robotics test"]];
+tabs.forEach((t,i)=>{const b=document.createElement("button");b.role="tab";b.innerHTML=t[0]+"<small>"+t[1]+"</small>";b.setAttribute("aria-selected",i==0);b.onclick=()=>{document.querySelectorAll(".tab").forEach((s,j)=>s.classList.toggle("on",i==j));[...$("nav").children].forEach((c,j)=>c.setAttribute("aria-selected",i==j));[seg,mat,us,nd][i]()};$("nav").appendChild(b)});
+function outs(){document.querySelectorAll(".ctl input[type=range]").forEach(r=>{const o=r.parentNode.querySelector("output");if(o)o.textContent=r.value;})}
+document.addEventListener("input",()=>{outs();[seg,mat,us,nd][[...document.querySelectorAll(".tab")].findIndex(s=>s.classList.contains("on"))]()});
+
+/* ---- 1 segmentation ---- */
+const N=128,hu0=new Float32Array(N*N),gt=new Uint8Array(N*N),nzf=new Float32Array(N*N);
+const ell=(x,y,cx,cy,a,b)=>((x-cx)/a)**2+((y-cy)/b)**2<=1;
+{const r=RNG(7);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;let v=-1000;
+if(ell(x,y,64,64,57,42))v=-100;if(ell(x,y,64,64,51,36))v=30;
+if(ell(x,y,46,60,22,15)){v=65;gt[i]=1;if((x-42)**2+(y-58)**2<=36)v=40;if((x-52)**2+(y-64)**2<=9)v=160}
+if((x-64)**2+(y-92)**2<=49)v=400;hu0[i]=v;nzf[i]=gs(r)}}
+function box(a,k){if(!k)return a;const o=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0,c=0;for(let dy=-k;dy<=k;dy++)for(let dx=-k;dx<=k;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<N&&Y<N){s+=a[Y*N+X];c++}}o[y*N+x]=s/c}return o}
+function morph(m,k,dil){if(!k)return m;const o=new Uint8Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let h=dil?0:1;for(let dy=-k;dy<=k&&(dil?!h:h);dy++)for(let dx=-k;dx<=k;dx++){const X=x+dx,Y=y+dy,v=(X>=0&&Y>=0&&X<N&&Y<N)?m[Y*N+X]:0;if(dil&&v){h=1;break}if(!dil&&!v){h=0;break}}o[y*N+x]=h}return o}
+function seg(){outs();const lo=+$("lo").value,hi=+$("hi").value,nz=+$("nz").value,k=+$("sm").value,cl=+$("cl").value;
+const im=new Float32Array(N*N);for(let i=0;i<N*N;i++)im[i]=hu0[i]+nzf[i]*nz;const sm=box(im,k);
+let m=new Uint8Array(N*N);for(let i=0;i<N*N;i++)m[i]=sm[i]>=lo&&sm[i]<=hi?1:0;
+m=morph(morph(m,cl,1),cl,0);
+const keep=new Uint8Array(N*N),st=[],s0=66*N+46;if(m[s0]){st.push(s0);keep[s0]=1}
+while(st.length){const p=st.pop(),x=p%N,y=(p/N)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N)continue;const q=Y*N+X;if(m[q]&&!keep[q]){keep[q]=1;st.push(q)}}}
+const c1=$("ct").getContext("2d"),c2=$("seg").getContext("2d"),d1=c1.createImageData(N,N),d2=c2.createImageData(N,N);
+let tp=0,fp=0,fn=0;for(let i=0;i<N*N;i++){const g=Math.max(0,Math.min(255,(im[i]+135)/350*255));d1.data.set([g,g,g,255],i*4);
+const a=keep[i],b=gt[i];let col=[g*.5,g*.5,g*.5];if(a&&b){tp++;col=[31,122,140]}else if(a){fp++;col=[230,178,58]}else if(b){fn++;col=[239,111,159]}d2.data.set([...col,255],i*4)}
+c1.putImageData(d1,0,0);c2.putImageData(d2,0,0);
+$("dice").textContent=(2*tp/(2*tp+fp+fn)).toFixed(3);const area=(tp+fp)*0.04;$("area").textContent=area.toFixed(1);
+$("mass").textContent=Math.round(area*$("th").value/10*1.07*1.1)}
+
+/* ---- 2 material ---- */
+let mseed=3;$("rs").onclick=()=>{mseed++;mat()};
+function plot(cv,series,xr,yr,xl,yl){const c=cv.getContext("2d"),W=cv.width,H=cv.height,L=52,B=34,T=12,R=12;c.clearRect(0,0,W,H);c.font="12px IBM Plex Sans,sans-serif";
+const X=x=>L+(x-xr[0])/(xr[1]-xr[0])*(W-L-R),Y=y=>H-B-(y-yr[0])/(yr[1]-yr[0])*(H-B-T);
+c.strokeStyle=css("--line");c.fillStyle=css("--mute");c.lineWidth=1;
+for(let i=0;i<=5;i++){const x=xr[0]+i*(xr[1]-xr[0])/5,y=yr[0]+i*(yr[1]-yr[0])/5;c.beginPath();c.moveTo(X(x),T);c.lineTo(X(x),H-B);c.moveTo(L,Y(y));c.lineTo(W-R,Y(y));c.stroke();c.fillText(x.toFixed(1),X(x)-8,H-B+14);c.fillText(y.toFixed(y<10?1:0),6,Y(y)+4)}
+c.fillText(xl,W/2-30,H-6);c.save();c.translate(12,H/2+30);c.rotate(-Math.PI/2);c.fillText(yl,0,0);c.restore();
+series.forEach((s,k)=>{c.strokeStyle=c.fillStyle=s.col;c.lineWidth=2;if(s.dots){s.p.forEach(q=>{c.beginPath();c.arc(X(q[0]),Y(q[1]),2.5,0,7);c.fill()})}else{c.beginPath();s.p.forEach((q,i)=>i?c.lineTo(X(q[0]),Y(q[1])):c.moveTo(X(q[0]),Y(q[1])));c.stroke()}c.fillStyle=s.col;c.fillRect(L+8+k*0,T+6+k*16,10,3);c.fillStyle=css("--ink");c.fillText(s.n,L+24,T+10+k*16)})}
+function mat(){outs();const[c10,c01]=$("mat").value.split(",").map(Number),nz=+$("mn").value,mx=+$("mx").value,r=RNG(mseed*97);
+const mr=(l,a,b)=>2*(l-1/(l*l))*(a+b/l),pts=[];for(let l=1.02;l<=mx+1e-9;l+=0.04)pts.push([l,mr(l,c10,c01)+gs(r)*nz]);
+let saa=0,sab=0,sbb=0,say=0,sby=0,sxx=0,sxy=0;pts.forEach(([l,y])=>{const x=l-1/(l*l),a=2*x,b=2*x/l;saa+=a*a;sab+=a*b;sbb+=b*b;say+=a*y;sby+=b*y;sxx+=x*x;sxy+=x*y});
+const det=saa*sbb-sab*sab,A=(say*sbb-sab*sby)/det,Bq=(saa*sby-sab*say)/det,mu=sxy/sxx;
+const ym=pts.reduce((s,p)=>s+p[1],0)/pts.length,tot=pts.reduce((s,p)=>s+(p[1]-ym)**2,0);
+const r2=f=>(1-pts.reduce((s,p)=>s+(p[1]-f(p[0]))**2,0)/tot).toFixed(3);
+$("mrp").textContent=A.toFixed(1)+", "+Bq.toFixed(1);$("nhp").textContent=mu.toFixed(1);
+$("r2m").textContent=r2(l=>mr(l,A,Bq));$("r2n").textContent=r2(l=>mu*(l-1/(l*l)));
+const cu=f=>{const o=[];for(let l=1;l<=mx+1e-9;l+=0.02)o.push([l,f(l)]);return o},ymax=Math.max(10,...pts.map(p=>p[1]))*1.1;
+plot($("ss"),[{n:"measured (synthetic)",col:css("--mute"),dots:1,p:pts},{n:"Mooney-Rivlin fit",col:css("--acc"),p:cu(l=>mr(l,A,Bq))},{n:"Neo-Hookean fit",col:css("--acc2"),p:cu(l=>mu*(l-1/(l*l)))}],[1,mx],[0,ymax],"stretch λ","nominal stress (kPa)")}
+
+/* ---- 3 ultrasound ---- */
+const UW=160,UH=160,sp=new Float32Array(UW*UH*2);
+{const r=RNG(11),a=new Float32Array(UW*UH),b=new Float32Array(UW*UH);for(let i=0;i<UW*UH;i++){a[i]=gs(r);b[i]=gs(r)}
+const sa=boxW(a),sb=boxW(b);for(let i=0;i<UW*UH;i++){sp[i]=sa[i];sp[UW*UH+i]=sb[i]}}
+function boxW(a){const o=new Float32Array(UW*UH);for(let y=0;y<UH;y++)for(let x=0;x<UW;x++){let s=0,c=0;for(let dy=-1;dy<=1;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<UW&&Y<UH){s+=a[Y*UW+X];c++}}o[y*UW+x]=s/c*2.2}return o}
+function us(){outs();const f=+$("fq").value,al=+$("al").value,S=+$("sc").value,le=+$("le").value,c=+$("ss2").value,tgc=$("tg").checked,px=0.05,ctx=$("us").getContext("2d"),d=ctx.createImageData(UW,UH);
+const tv=[],bv=[];
+for(let x=0;x<UW;x++){let cum=0;for(let y=0;y<UH;y++){const dd=y*px,dt=dd*c/1540,lat=(x-80)*px,inT=(lat**2+(dt-4.5)**2)<=0.81,ring=!inT&&(lat**2+(dt-4.5)**2)<3.2&&dt>2;
+let a=dt<0.3?1:dt<1.2?0.6:al,s=dt<0.3?1:dt<1.2?0.4:S;if(inT)s*=le/Math.max(S,0.01)*S*1;if(inT)s=S*le;
+cum+=a*f*2*px*c/1540;let amp=Math.pow(10,-cum/20);if(tgc)amp*=Math.pow(10,0.5*f*2*dt/20);
+const i=y*UW+x,v=Math.sqrt(s)*amp*Math.hypot(sp[i],sp[UW*UH+i]),db=20*Math.log10(v+1e-6);
+const g=Math.max(0,Math.min(255,(db+50)/55*255));d.data.set([g,g,g,255],i*4);if(inT)tv.push(db);else if(ring)bv.push(db)}}
+ctx.putImageData(d,0,0);const m=a=>a.reduce((s,v)=>s+v,0)/a.length,sd=a=>{const u=m(a);return Math.sqrt(a.reduce((s,v)=>s+(v-u)**2,0)/a.length)};
+$("cnr").textContent=(Math.abs(m(tv)-m(bv))/Math.sqrt((sd(tv)**2+sd(bv)**2)/2)).toFixed(2);$("dep").textContent=(4.5*1540/c).toFixed(2)+" (true 4.50)"}
+
+/* ---- 4 needle ---- */
+function nd(){outs();const E=+$("ne").value,D=+$("nd2").value,r=RNG(5),L=[[0,3,8],[3,12,.5],[12,40,1],[40,50,3.5],[50,70,1]],pts=[];
+let fr=0,pk=0,tf=0;for(let x=0;x<=70;x+=.25){const li=L.findIndex(l=>x>=l[0]&&x<l[1]),l=L[li],Ei=E*l[2],s=x-l[0],Fp=0.045*Ei*D,up=2.5;
+fr+=0.004*Ei*D*.25;let F=fr;if(s<up)F+=Fp*(s/up)**2;else F+=Fp*Math.exp(-(s-up)/.5)*0.9;F+=gs(r)*0.01;F=Math.max(0,F);pts.push([x,F]);pk=Math.max(pk,F);if(li==3&&s>=2.25&&s<2.5)tf=F}
+$("pk").textContent=pk.toFixed(2);$("tf").textContent=tf.toFixed(2);
+plot($("nd"),[{n:"simulated force",col:css("--acc"),p:pts}],[0,70],[0,Math.max(1,pk*1.15)],"insertion depth (mm). Layers: skin 0-3, fat 3-12, liver 12-40, tumour 40-50, liver 50-70","force (N)")}
+outs();seg();
+</script></body></html>

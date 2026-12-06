@@ -1,0 +1,4 @@
+model,r2_train,r2_cv,rmse_cv_kpa,cond_number,params_kpa,warning,synthetic
+neo-hookean,0.9976909615964679,0.9976439616016514,1.6756052905029826,1.0,mu_kpa=48.55±0.15,,True
+mooney-rivlin,0.9998149324918831,0.9997914763475901,0.4984920108435008,166.00006903079887,"c10_kpa=22.04±0.10, c01_kpa=4.94±0.22",,True
+ogden,0.9997697629934882,0.9997424152153471,0.5540393917271278,5954.287994341265,"mu_kpa=51.66±0.17, alpha=1.86±0.01","Poor parameter identifiability (cond=5954.3, max_rel_SE=0.00); extend stretch range or prefer fewer parameters.",True

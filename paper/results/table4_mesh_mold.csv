@@ -1,0 +1,2 @@
+scale,mesh_watertight,mesh_faces,mesh_vol_ml,mesh_err_pct,mold_cavity_ml,mold_cavity_err_pct,top_watertight,bottom_watertight,synthetic
+0.7,True,6368,10.592,0.699,10.592,0.0,True,True,True
