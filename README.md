@@ -14,9 +14,9 @@ An open, reproducible, ML-assisted Python pipeline that converts 3D CT scans int
 5. **Needle-Force ML & Ultrasound Acoustics** (`phantomforge.needle`, `phantomforge.imaging`): Domain-randomized needle-force trace simulator (`synthetic=True`), strict trace-wise layer classification & stiffness regression (without `depth_mm` leakage), and synthetic B-mode ultrasound demonstrating the `1000 m/s` silicone vs `1540 m/s` tissue depth distortion.
 
 ## Interactive Tools & Links
-- **Interactive Python Web Workbench**: [app.py](app.py) (`make ui` — upload custom stress-strain/recipe CSVs and STL meshes, inspect LiTS results, or deploy on Streamlit Community Cloud using `requirements-app.txt`)
-- **Static Web Showcase**: [web/index.html](web/index.html)
-- **Browser Teaching Simulator**: [web/phantom_lab.html](web/phantom_lab.html)
+- **Live Streamlit Web App**: `https://phantomforge-shuryans.streamlit.app` (upload custom stress-strain/recipe CSVs and STL meshes, inspect real LiTS results)
+- **Live Showcase Portal (GitHub Pages)**: `https://shuryansmishra.github.io/phantomforge/web/index.html`
+- **Live Browser Teaching Simulator**: `https://shuryansmishra.github.io/phantomforge/web/phantom_lab.html`
 - **Executed Kaggle LiTS Run**: `https://www.kaggle.com/code/shuryans/notebook7519f9dcc6`
 - **Technical Mini-Paper**: [paper/paper.md](paper/paper.md)
 
